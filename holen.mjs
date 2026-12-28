@@ -193,9 +193,9 @@ await each([...wanted.keys()], 24, async id => {
     if (fresh) t.r = [fresh.season_number, fresh.air_date];
   }
 
-  /* Seit wann bei welchem Anbieter. Beim ersten Lauf ist das unbekannt und bleibt leer. */
+  /* Seit wann bei welchem Anbieter. Kommt ein Titel zum ersten Mal in die Liste, ist das unbekannt und bleibt leer. */
   const prior = was.get(id), since = {};
-  if (old) for (const h of on) { const s = prior ? (prior.x && prior.x[h]) || (prior.z.includes(h) ? '' : TODAY) : TODAY; if (s && s > day(-60)) since[h] = s; }
+  if (prior) for (const h of on) { const s = (prior.x && prior.x[h]) || (prior.z.includes(h) ? '' : TODAY); if (s && s > day(-60)) since[h] = s; }
   if (Object.keys(since).length) t.x = since;
 
   if (!t.p || !t.n || !t.b && t.a !== 'r') return;
