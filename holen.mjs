@@ -40,7 +40,7 @@ async function each(list, width, work) {
 const HOUSES = [
   ['nf', /^netflix/i, /^netflix$/i, /netflix\.com/],
   ['pv', /^amazon prime video/i, /^(amazon|prime video|amazon prime video)$/i, /(primevideo|amazon)\.[a-z.]+/],
-  ['rt', /^rtl\+$/i, /^(rtl\+?|rtl ?zwei|vox|tvnow)$/i, /(plus\.)?rtl\.de|tvnow/],
+  ['rt', /^rtl\+$/i, /^(rtl\+?|rtl ?(zwei|ii)|vox|tvnow)$/i, /(plus\.)?rtl\.de|tvnow/],
   ['di', /^disney plus/i, /^disney\+$/i, /disneyplus/],
   ['hb', /^(hbo )?max$|^hbo max/i, /^(hbo|hbo max|max)$/i, /hbomax|\bmax\.com/],
   ['ap', /^apple tv(\+| plus)?$/i, /^apple tv\+?$/i, /tv\.apple\.com/],
@@ -91,7 +91,8 @@ for (const genre of ['35', '10749', '18', '14', '878', '12', '16', '80', '9648',
   await pages('f', { with_genres: genre, sort_by: 'vote_count.desc', 'primary_release_date.gte': '1990-01-01', 'vote_average.gte': 6.3, 'vote_count.gte': 400 }, 14, 'gut');
 for (const genre of ['35', '18', '10765', '80', '9648', '16', '99'])
   await pages('s', { with_genres: genre, sort_by: 'vote_count.desc', 'first_air_date.gte': '1990-01-01', without_genres: NOT, 'vote_average.gte': 7, 'vote_count.gte': 150 }, 10, 'gut');
-for (const country of ['DE', 'US']) await pages('s', { with_genres: REALITY, with_origin_country: country, sort_by: 'popularity.desc' }, 14, 'reality');
+await pages('s', { with_genres: REALITY, with_origin_country: 'US', sort_by: 'popularity.desc' }, 14, 'reality');
+await pages('s', { with_genres: REALITY, with_origin_country: 'DE', 'air_date.gte': day(-5 * 365), sort_by: 'popularity.desc' }, 50, 'reality');
 
 /* Neu und demnächst. */
 await pages('f', { region: 'DE', with_release_type: '2|3', 'release_date.gte': day(-45), 'release_date.lte': day(200), sort_by: 'popularity.desc' }, 14, 'neu');
@@ -100,6 +101,9 @@ await pages('f', { 'primary_release_date.gte': day(-60), 'primary_release_date.l
 await pages('s', { 'first_air_date.gte': day(-60), 'first_air_date.lte': day(200), without_genres: NOT, sort_by: 'popularity.desc' }, 16, 'neu');
 await pages('s', { 'air_date.gte': day(-30), 'air_date.lte': day(120), without_genres: NOT + ',10766', sort_by: 'popularity.desc' }, 20, 'neu');
 await pages('s', { 'first_air_date.gte': day(-90), 'first_air_date.lte': day(200), with_genres: REALITY, sort_by: 'popularity.desc' }, 8, 'neu');
+/* Ankündigungen der großen Dienste, auch wenn sie noch kaum jemand kennt. Nummern der Sender bei TMDB: Netflix, Prime Video, Disney+, Apple TV, HBO, Paramount+. */
+await pages('s', { with_networks: '213|1024|2739|2552|49|4330', 'first_air_date.gte': day(-60), 'first_air_date.lte': day(200), sort_by: 'popularity.desc' }, 14, 'neu');
+await pages('f', { region: 'US', with_release_type: '4', 'release_date.gte': day(-20), 'release_date.lte': day(150), sort_by: 'popularity.desc' }, 10, 'neu');
 console.log('Kandidaten:', wanted.size, 'Abfragen:', asked);
 if (PROBE) {
   for (const name of (process.env.SUCHE || '').split(';').filter(Boolean)) {
@@ -155,6 +159,14 @@ await each([...wanted.keys()], 24, async id => {
   const age = film ? (de ? de.release_dates.map(r => r.certification).find(Boolean) : '') : ((((d.content_ratings || {}).results || []).find(r => r.iso_3166_1 === 'DE') || {}).rating || '');
   const genres = (d.genres || []).map(g => g.id);
   if (!film && genres.some(g => NOT.split(',').includes(String(g)))) return;
+  const show = !film && genres.includes(+REALITY), nets = (d.networks || []).map(n => n.name);
+  /* Schweizer und österreichische Ausgaben tragen dieselben Namen wie die deutschen. */
+  if (show && nets.length && nets.every(n => /^(3\+|4\+|ATV2?|PULS 4|ORF.*|SRF.*|ServusTV)$/i.test(n))) return;
+  /* Bei deutschen Shows fehlt oft der Anbieter, obwohl der Sender dasteht. Eigene Shows laufen beim Dienst des Senders. */
+  if (show && !on.length && (d.origin_country || []).includes('DE') && first && first <= TODAY && (d.last_air_date || '') > day(-4 * 365)) {
+    const h = HOUSES.find(h => ['rt', 'jo', 'nf', 'pv'].includes(h[0]) && nets.some(n => h[2].test(n)));
+    if (h) on = [h[0]];
+  }
 
   /* Noch nirgends zu sehen: Sender oder eigene Seite sagen, wo es kommt. */
   let soon;
@@ -189,7 +201,8 @@ await each([...wanted.keys()], 24, async id => {
   if (!t.p || !t.n || !t.b && t.a !== 'r') return;
   if (!/[a-zà-ÿ0-9]/i.test(t.n)) return;
   const isNew = first > day(-60) || cinema > day(-45) || t.r || t.x, seen = on.length || pay;
-  const good = t.a === 'r' ? on.length > 0 || isNew && t.y >= 3 : isNew ? t.y >= 4 || t.c >= 20 : seen && (on.length ? t.c >= 30 && t.v >= 5.3 : t.c >= 300 && t.v >= 6.3);
+  const known = d.popularity || 0;
+  const good = t.a === 'r' ? on.length > 0 || isNew && known >= 2 : isNew ? known >= (soon ? 1.2 : 4) || t.c >= 20 : seen && (on.length ? t.c >= 30 && t.v >= 5.3 : t.c >= 300 && t.v >= 6.3);
   if (good) out.push(t);
 });
 for (const id of failedIds) out.push(was.get(id));
