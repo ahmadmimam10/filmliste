@@ -143,7 +143,7 @@ const out = [];
 const failedIds = [];
 await each([...wanted.keys()], 24, async id => {
   const film = id[0] === 'f', n = id.slice(1);
-  const d = await get((film ? '/movie/' : '/tv/') + n, { append_to_response: 'watch/providers,keywords,' + (film ? 'release_dates' : 'content_ratings') });
+  const d = await get((film ? '/movie/' : '/tv/') + n, { append_to_response: 'watch/providers,keywords,' + (film ? 'release_dates' : 'content_ratings,external_ids') });
   if (!d) { if (was.has(id)) failedIds.push(id); return; }
   const w = ((d['watch/providers'] || {}).results || {}).DE || {}, names = k => (w[k] || []).map(p => p.provider_name);
   let on = [...new Set(['flatrate', 'free', 'ads'].flatMap(names).map(houseOf).filter(Boolean))];
@@ -166,6 +166,8 @@ await each([...wanted.keys()], 24, async id => {
     i: id, a: film ? 'f' : genres.includes(+REALITY) ? 'r' : 's', n: film ? d.title : d.name, j: +(first || '').slice(0, 4) || 0, d: first || '', p: d.poster_path || '', b: short(texts[id] || d.overview),
     g: genres, k: signs(words), v: Math.round(d.vote_average * 10) / 10, c: d.vote_count, y: Math.round(d.popularity), h: ((d.origin_country || [])[0] || (d.production_countries || [])[0]?.iso_3166_1 || ''), o: d.original_language, z: on
   };
+  const imdb = film ? d.imdb_id : (d.external_ids || {}).imdb_id;
+  if (/^tt\d+$/.test(imdb || '')) t.t = +imdb.slice(2);
   if (pay) t.e = 1;
   if (soon) t.w = soon;
   if (age) t.f = age;
