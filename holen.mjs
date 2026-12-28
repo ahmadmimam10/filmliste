@@ -94,6 +94,10 @@ for (const genre of ['35', '18', '10765', '80', '9648', '16', '99'])
 await pages('s', { with_genres: REALITY, with_origin_country: 'US', sort_by: 'popularity.desc' }, 14, 'reality');
 await pages('s', { with_genres: REALITY, with_origin_country: 'DE', 'air_date.gte': day(-5 * 365), sort_by: 'popularity.desc' }, 50, 'reality');
 
+/* Von Hand nachgetragene Termine: { "s123": { "s": 14, "d": "2027-01-20", "h": "rt", "q": "Quelle" } }. Sie gehen den Angaben von TMDB vor. */
+const planned = read('termine.json', {});
+for (const id of Object.keys(planned)) want(id[0], [{ id: id.slice(1) }], 'termin');
+
 /* Neu und demnächst. */
 await pages('f', { region: 'DE', with_release_type: '2|3', 'release_date.gte': day(-45), 'release_date.lte': day(200), sort_by: 'popularity.desc' }, 14, 'neu');
 await pages('f', { region: 'DE', with_release_type: '4|6', 'release_date.gte': day(-45), 'release_date.lte': day(150), sort_by: 'popularity.desc' }, 8, 'neu');
@@ -193,6 +197,12 @@ await each([...wanted.keys()], 24, async id => {
     if (fresh) t.r = [fresh.season_number, fresh.air_date];
   }
 
+  const plan = planned[id] && planned[id].d > day(-45) ? planned[id] : null;
+  if (plan) {
+    if (!film && plan.s > 1) { t.r = [plan.s, plan.d]; if (plan.h && !on.includes(plan.h)) on.push(plan.h); }
+    else if (plan.d > TODAY) { if (plan.h) t.w = plan.h; if (film) t.h1 = plan.d; else { t.d = plan.d; t.j = +plan.d.slice(0, 4); } }
+  }
+
   /* Seit wann bei welchem Anbieter. Kommt ein Titel zum ersten Mal in die Liste, ist das unbekannt und bleibt leer. */
   const prior = was.get(id), since = {};
   if (prior) for (const h of on) { const s = (prior.x && prior.x[h]) || (prior.z.includes(h) ? '' : TODAY); if (s && s > day(-60)) since[h] = s; }
@@ -203,7 +213,7 @@ await each([...wanted.keys()], 24, async id => {
   const isNew = first > day(-60) || cinema > day(-45) || t.r || t.x, seen = on.length || pay;
   const known = d.popularity || 0;
   const good = t.a === 'r' ? on.length > 0 || isNew && known >= 2 : isNew ? known >= (soon ? 1.2 : 4) || t.c >= 20 : seen && (on.length ? t.c >= 30 && t.v >= 5.3 : t.c >= 300 && t.v >= 6.3);
-  if (good) out.push(t);
+  if (good || plan) out.push(t);
 });
 for (const id of failedIds) out.push(was.get(id));
 
