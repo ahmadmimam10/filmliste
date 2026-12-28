@@ -1,0 +1,57 @@
+name: Filmliste
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  push:
+    branches: [main]
+    paths: ['holen.mjs', 'stimmung.json', 'texte.json', '.github/workflows/taeglich.yml']
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: Nur Anbieter und Zahlen zeigen
+        type: boolean
+        default: false
+      suche:
+        description: Titel zum Nachsehen, mit Semikolon getrennt
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: filmliste
+  cancel-in-progress: false
+
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Probe
+        if: inputs.probe
+        run: node holen.mjs probe
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+          SUCHE: ${{ inputs.suche }}
+      - name: Holen
+        if: ${{ !inputs.probe }}
+        run: node holen.mjs
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+          VORHER: https://ahmadmimam10.github.io/filmliste/liste.json
+      - uses: actions/upload-pages-artifact@v3
+        if: ${{ !inputs.probe }}
+        with:
+          path: aus
+      - uses: actions/deploy-pages@v4
+        if: ${{ !inputs.probe }}
