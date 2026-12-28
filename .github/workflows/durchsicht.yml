@@ -1,0 +1,47 @@
+name: Durchsicht übernehmen
+
+# Die wöchentliche Durchsicht lädt auf einen eigenen Zweig hoch. Übernommen wird sie nur, wenn sie nichts anderes ändert als die zwei Datendateien.
+on:
+  push:
+    branches: ['claude/**']
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: durchsicht
+  cancel-in-progress: false
+
+jobs:
+  uebernehmen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Prüfen und übernehmen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          git fetch -q origin "$SHA"
+          andere=$(git diff --name-only "origin/main...$SHA" | grep -vxE 'stimmung\.json|texte\.json' || true)
+          if [ -n "$andere" ]; then echo "Ändert mehr als die Datendateien:"; echo "$andere"; exit 1; fi
+          for f in stimmung.json texte.json; do git show "$SHA:$f" > "neu-$f"; done
+          node -e '
+            const fs = require("fs"), lies = f => JSON.parse(fs.readFileSync(f, "utf8"));
+            const s = lies("neu-stimmung.json"), t = lies("neu-texte.json"), alt = Object.keys(lies("stimmung.json")).length;
+            for (const [k, v] of Object.entries(s)) if (!/^[fs]\d+$/.test(k) || !/^[0-3]{9}$/.test(v)) throw new Error("stimmung.json: " + k + " " + v);
+            for (const [k, v] of Object.entries(t)) if (!/^[fs]\d+$/.test(k) || typeof v !== "string" || v.length > 700 || /[<>]|https?:/.test(v)) throw new Error("texte.json: " + k);
+            if (Object.keys(s).length < alt) throw new Error("Es fehlen Einschätzungen");
+            console.log(Object.keys(s).length - alt + " neue Einschätzungen, " + Object.keys(t).length + " Texte");
+          '
+          for f in stimmung.json texte.json; do mv "neu-$f" "$f"; done
+          if git diff --quiet; then echo "Nichts Neues"; exit 0; fi
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "$(git log -1 --format=%s "$SHA")"
+          git push -q origin main
+          gh workflow run taeglich.yml --ref main

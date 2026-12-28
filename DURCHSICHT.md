@@ -20,6 +20,6 @@ Ein Programm erkennt Genre und Altersfreigabe, aber nicht, ob ein Film leicht od
    Ganze Skala nutzen. Ist ein Titel unbekannt, aus Beschreibung, Genre und Machart schätzen, im Zweifel mittlere Werte. Reality: Stelle 2 und 3 meistens 0, Stelle 8 nur bei wirklich lieblosen Formaten über 1.
 3. `node stimmung-schreiben.mjs <datei>` trägt sie ein und meldet unlesbare Zeilen.
 4. Ist eine Beschreibung leer oder nicht deutsch, eine eigene deutsche in `texte.json` eintragen: `"Kennung": "Text"`, zwei bis drei Sätze, ohne das Ende zu verraten. Nur, wenn der Inhalt sicher bekannt ist. Höchstens 40 je Woche.
-5. Prüfen: Beide Dateien sind gültiges JSON, und außer ihnen ist nichts geändert. Dann einchecken auf `main` mit „Durchsicht vom <Datum>: <Anzahl> Titel“ und hochladen. Der tägliche Lauf startet dadurch von selbst.
+5. Prüfen: Beide Dateien sind gültiges JSON, und außer ihnen ist nichts geändert. Dann auf einem Zweig `claude/durchsicht-<Datum>` einchecken, Betreff „Durchsicht vom <Datum>: <Anzahl> Titel“, und den Zweig hochladen. Kein Pull Request. GitHub prüft ihn, übernimmt ihn nach `main` und füllt die Liste neu.
 
 Keine Angaben über Personen, die diese Liste nutzen. Dieses Repo ist öffentlich.
