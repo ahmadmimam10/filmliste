@@ -234,4 +234,6 @@ fs.writeFileSync('aus/stand.json', JSON.stringify({ v: 1, u: time, n: out.length
 /* Was noch keine Stimmung hat, das Wichtigste zuerst. Davon lebt die wöchentliche Durchsicht. */
 const open = out.filter(t => !t.m).sort((a, b) => (b.x || b.r || b.d > day(-60) ? 1e6 : 0) + b.c + b.y * 20 - ((a.x || a.r || a.d > day(-60) ? 1e6 : 0) + a.c + a.y * 20));
 fs.writeFileSync('aus/offen.json', JSON.stringify(open.slice(0, 1500).map(t => ({ i: t.i, a: t.a, n: t.n, j: t.j, z: t.z.concat(t.w || []), b: t.b, k: t.k, f: t.f })), null, 0));
+/* Für die Durchsicht: die ersten 260 offenen Titel und zum Nachschlagen die Kennungen aller Serien und Shows, dazu alles Neue. */
+fs.writeFileSync('aus/arbeit.json', JSON.stringify({ offen: open.slice(0, 260).map(t => ({ i: t.i, a: t.a, n: t.n, j: t.j, z: t.z.concat(t.w || []), b: t.b, k: t.k, f: t.f })), kennungen: Object.fromEntries(out.filter(t => t.a !== 'f' || t.u).map(t => [t.i, t.n + ' (' + t.j + ')'])) }, null, 0));
 console.log('liste.json:', Math.round(fs.statSync('aus/liste.json').size / 1024), 'KB, ohne Stimmung:', open.length);
