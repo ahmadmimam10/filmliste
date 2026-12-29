@@ -1,6 +1,6 @@
 name: Durchsicht übernehmen
 
-# Die wöchentliche Durchsicht lädt auf einen eigenen Zweig hoch. Übernommen wird sie nur, wenn sie nichts anderes ändert als die drei Datendateien.
+# Die Durchsicht lädt auf einen eigenen Zweig hoch. Übernommen wird sie nur, wenn sie nichts anderes ändert als die fünf Datendateien und uebernehmen.mjs nichts findet.
 on:
   push:
     branches: ['claude/**']
@@ -28,26 +28,12 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           git fetch -q origin "$SHA"
-          andere=$(git diff --name-only "origin/main...$SHA" | grep -vxE 'stimmung\.json|anlass\.json|texte\.json|termine\.json' || true)
+          andere=$(git diff --name-only "origin/main...$SHA" | grep -vxE 'stimmung\.json|anlass\.json|texte\.json|termine\.json|youtube\.json' || true)
           if [ -n "$andere" ]; then echo "Ändert mehr als die Datendateien:"; echo "$andere"; exit 1; fi
-          for f in stimmung.json anlass.json texte.json termine.json; do git show "$SHA:$f" > "neu-$f"; done
-          node -e '
-            const fs = require("fs"), lies = f => JSON.parse(fs.readFileSync(f, "utf8"));
-            const s = lies("neu-stimmung.json"), t = lies("neu-texte.json"), alt = Object.keys(lies("stimmung.json")).length;
-            for (const [k, v] of Object.entries(s)) if (!/^[fs]\d+$/.test(k) || !/^[0-3]{9}$/.test(v)) throw new Error("stimmung.json: " + k + " " + v);
-            const a = lies("neu-anlass.json");
-            for (const [k, v] of Object.entries(a)) if (!/^[fs]\d+$/.test(k) || !/^([mnhlkswrfe]{1,3}|-)$/.test(v)) throw new Error("anlass.json: " + k + " " + v);
-            for (const [k, v] of Object.entries(t)) if (!/^[fs]\d+$/.test(k) || typeof v !== "string" || v.length > 700 || /[<>]|https?:/.test(v)) throw new Error("texte.json: " + k);
-            const p = lies("neu-termine.json"), haus = ["nf", "pv", "rt", "di", "hb", "ap", "wo", "pa", "jo", "ar", "zd", "at"];
-            for (const [k, v] of Object.entries(p)) if (!/^[fs]\d+$/.test(k) || !/^20\d\d-\d\d-\d\d$/.test(v.d) || isNaN(new Date(v.d)) || (v.h && !haus.includes(v.h)) || (v.s !== undefined && !(v.s >= 1 && v.s <= 80)) || !/^https:\/\//.test(v.q || "")) throw new Error("termine.json: " + k);
-            if (Object.keys(s).length < alt - 60) throw new Error("Es fehlen Einschätzungen");
-            // Was inzwischen auf main dazukam, bleibt erhalten.
-            for (const [f, neu] of [["stimmung.json", s], ["anlass.json", a], ["texte.json", t]]) { const zusammen = { ...neu, ...lies(f) }; fs.writeFileSync("neu-" + f, "{\n" + Object.entries(zusammen).map(([k, v]) => JSON.stringify(k) + ":" + JSON.stringify(v)).join(",\n") + "\n}\n"); }
-            console.log(Object.keys(s).length - alt + " neue Einschätzungen, " + Object.keys(t).length + " Texte, " + Object.keys(p).length + " Termine");
-          '
-          for f in stimmung.json anlass.json texte.json termine.json; do mv "neu-$f" "$f"; done
+          for f in stimmung.json anlass.json texte.json termine.json youtube.json; do git show "$SHA:$f" > "neu-$f"; done
+          node uebernehmen.mjs
           if git diff --quiet; then echo "Nichts Neues"; exit 0; fi
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -qam "$(git log -1 --format=%s "$SHA")"
-          git push -q origin main
+          git push -q origin main || { git pull -q --rebase origin main && git push -q origin main; }
           gh workflow run taeglich.yml --ref main

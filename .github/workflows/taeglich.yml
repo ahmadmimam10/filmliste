@@ -5,7 +5,7 @@ on:
     - cron: '17 3 * * *'
   push:
     branches: [main]
-    paths: ['holen.mjs', 'stimmung.json', 'anlass.json', 'texte.json', 'termine.json', '.github/workflows/taeglich.yml']
+    paths: ['holen.mjs', 'pruefen.mjs', 'youtube.json', 'stimmung.json', 'anlass.json', 'texte.json', 'termine.json', '.github/workflows/taeglich.yml']
   workflow_dispatch:
     inputs:
       probe:
@@ -43,12 +43,19 @@ jobs:
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
           SUCHE: ${{ inputs.suche }}
+      - name: Programm prüfen
+        if: ${{ !inputs.probe }}
+        run: node pruefen.mjs
       - name: Holen
         if: ${{ !inputs.probe }}
         run: node holen.mjs
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
           VORHER: https://ahmadmimam10.github.io/filmliste/liste.json
+      # Eine halbe oder falsche Liste wird nicht veröffentlicht, dann gilt weiter die von gestern.
+      - name: Liste prüfen
+        if: ${{ !inputs.probe }}
+        run: node pruefen.mjs aus/liste.json
       - uses: actions/upload-pages-artifact@v3
         if: ${{ !inputs.probe }}
         with:
