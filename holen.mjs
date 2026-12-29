@@ -93,6 +93,8 @@ for (const genre of ['35', '18', '10765', '80', '9648', '16', '99'])
   await pages('s', { with_genres: genre, sort_by: 'vote_count.desc', 'first_air_date.gte': '1990-01-01', without_genres: NOT, 'vote_average.gte': 7, 'vote_count.gte': 150 }, 10, 'gut');
 await pages('s', { with_genres: REALITY, with_origin_country: 'US', sort_by: 'popularity.desc' }, 14, 'reality');
 await pages('s', { with_genres: REALITY, with_origin_country: 'DE', 'air_date.gte': day(-5 * 365), sort_by: 'popularity.desc' }, 50, 'reality');
+/* Bei Shows zählt nur die laufende oder gerade gelaufene Staffel, deshalb gezielt danach suchen. */
+for (const land of ['US', 'DE', 'GB']) await pages('s', { with_genres: REALITY, with_origin_country: land, 'air_date.gte': day(-130), 'air_date.lte': day(150), sort_by: 'popularity.desc' }, 14, 'reality');
 
 /* Von Hand nachgetragene Termine: { "s123": { "s": 14, "d": "2027-01-20", "h": "rt", "q": "Quelle" } }. Sie gehen den Angaben von TMDB vor. */
 const planned = read('termine.json', {});
@@ -197,6 +199,11 @@ await each([...wanted.keys()], 24, async id => {
     if (/ended|canceled/i.test(d.status || '')) t.q = 1;
     const fresh = (d.seasons || []).filter(s => s.season_number > 1 && s.air_date && s.air_date > day(-45)).sort((a, b) => a.air_date < b.air_date ? -1 : 1)[0];
     if (fresh) t.r = [fresh.season_number, fresh.air_date];
+    /* Neueste begonnene Staffel: Nummer, erster Tag, letzte Folge bisher. */
+    if (t.a === 'r') {
+      const last = (d.seasons || []).filter(s => s.season_number > 0 && s.air_date && s.air_date <= TODAY).sort((a, b) => a.air_date < b.air_date ? 1 : -1)[0];
+      if (last) t.st = [last.season_number, last.air_date, [d.last_air_date, last.air_date].filter(x => x && x <= TODAY).sort().pop()];
+    }
   }
 
   const plan = planned[id] && planned[id].d > day(-45) ? planned[id] : null;

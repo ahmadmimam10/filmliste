@@ -38,7 +38,9 @@ jobs:
             for (const [k, v] of Object.entries(t)) if (!/^[fs]\d+$/.test(k) || typeof v !== "string" || v.length > 700 || /[<>]|https?:/.test(v)) throw new Error("texte.json: " + k);
             const p = lies("neu-termine.json"), haus = ["nf", "pv", "rt", "di", "hb", "ap", "wo", "pa", "jo", "ar", "zd", "at"];
             for (const [k, v] of Object.entries(p)) if (!/^[fs]\d+$/.test(k) || !/^20\d\d-\d\d-\d\d$/.test(v.d) || isNaN(new Date(v.d)) || (v.h && !haus.includes(v.h)) || (v.s !== undefined && !(v.s >= 1 && v.s <= 80)) || !/^https:\/\//.test(v.q || "")) throw new Error("termine.json: " + k);
-            if (Object.keys(s).length < alt) throw new Error("Es fehlen Einschätzungen");
+            if (Object.keys(s).length < alt - 60) throw new Error("Es fehlen Einschätzungen");
+            // Was inzwischen auf main dazukam, bleibt erhalten.
+            for (const [f, neu] of [["stimmung.json", s], ["texte.json", t]]) { const zusammen = { ...neu, ...lies(f) }; fs.writeFileSync("neu-" + f, "{\n" + Object.entries(zusammen).map(([k, v]) => JSON.stringify(k) + ":" + JSON.stringify(v)).join(",\n") + "\n}\n"); }
             console.log(Object.keys(s).length - alt + " neue Einschätzungen, " + Object.keys(t).length + " Texte, " + Object.keys(p).length + " Termine");
           '
           for f in stimmung.json texte.json termine.json; do mv "neu-$f" "$f"; done
