@@ -140,7 +140,7 @@ async function before() {
   return r.json();
 }
 const old = await before(), was = new Map((old && old.t || []).map(t => [t.i, t]));
-const moods = read('stimmung.json', {}), texts = read('texte.json', {});
+const fits = read('anlass.json', {}), moods = read('stimmung.json', {}), texts = read('texte.json', {});
 
 /* ---------- Einzelheiten ---------- */
 
@@ -198,6 +198,9 @@ await each([...wanted.keys()], 24, async id => {
   if (soon) t.w = soon;
   if (age) t.f = age;
   if (moods[id]) t.m = moods[id];
+  if (fits[id]) t.an = fits[id];
+  /* Von Disney oder Pixar selbst, nicht nur dort zu sehen: 2 Walt Disney Pictures, 3 Pixar, 6125 Walt Disney Animation Studios. */
+  if (film && genres.includes(16) && (d.production_companies || []).some(c => [2, 3, 6125].includes(c.id))) t.dp = 1;
   if (film) { if (d.runtime) t.l = d.runtime; if (cinema && cinema > day(-120)) t.k1 = cinema; const home = dates([4, 6]); if (home && home > day(-60)) t.h1 = home; }
   else {
     const run = (d.episode_run_time || [])[0] || (d.last_episode_to_air || {}).runtime; if (run) t.l = run;
@@ -245,7 +248,7 @@ fs.writeFileSync('aus/liste.json', JSON.stringify({ v: 1, u: time, t: out }));
 fs.writeFileSync('aus/stand.json', JSON.stringify({ v: 1, u: time, n: out.length }));
 
 /* Was noch keine Stimmung hat, das Wichtigste zuerst. Davon lebt die wöchentliche Durchsicht. */
-const open = out.filter(t => !t.m).sort((a, b) => (b.x || b.r || b.d > day(-60) ? 1e6 : 0) + b.c + b.y * 20 - ((a.x || a.r || a.d > day(-60) ? 1e6 : 0) + a.c + a.y * 20));
+const open = out.filter(t => !t.m || !t.an && t.u).sort((a, b) => (b.x || b.r || b.d > day(-60) ? 1e6 : 0) + b.c + b.y * 20 - ((a.x || a.r || a.d > day(-60) ? 1e6 : 0) + a.c + a.y * 20));
 fs.writeFileSync('aus/offen.json', JSON.stringify(open.slice(0, 1500).map(t => ({ i: t.i, a: t.a, n: t.n, j: t.j, z: t.z.concat(t.w || []), b: t.b, k: t.k, f: t.f })), null, 0));
 /* Für die Durchsicht: die ersten 260 offenen Titel und zum Nachschlagen die Kennungen aller Serien und Shows, dazu alles Neue. */
 fs.writeFileSync('aus/arbeit.json', JSON.stringify({ offen: open.slice(0, 260).map(t => ({ i: t.i, a: t.a, n: t.n, j: t.j, z: t.z.concat(t.w || []), b: t.b, k: t.k, f: t.f })), kennungen: Object.fromEntries(out.filter(t => t.a !== 'f' || t.u).map(t => [t.i, t.n + ' (' + t.j + ')'])) }, null, 0));

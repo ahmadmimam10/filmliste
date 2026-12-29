@@ -5,7 +5,7 @@ on:
     - cron: '17 3 * * *'
   push:
     branches: [main]
-    paths: ['holen.mjs', 'stimmung.json', 'texte.json', 'termine.json', '.github/workflows/taeglich.yml']
+    paths: ['holen.mjs', 'stimmung.json', 'anlass.json', 'texte.json', 'termine.json', '.github/workflows/taeglich.yml']
   workflow_dispatch:
     inputs:
       probe:
