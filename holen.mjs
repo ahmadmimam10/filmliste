@@ -142,7 +142,9 @@ const SIGNS = {
   sexy: /\bsex|erotic|affair|seduction|nudity|desire|passion|steamy/, blut: /gore|blood|slasher|torture|brutal|massacre|serial killer|cannibal|splatter|\bwar\b|gang|cartel|hitman|assassin|revenge|murder/,
   dunkel: /dystopia|suicide|depression|grief|death|cancer|terminal|abuse|rape|trauma|addiction|bleak|holocaust|kidnapping|nihilis/, warm: /feel.?good|friendship|heartwarming|family|cozy|christmas|holiday|small town|uplifting/,
   raetsel: /whodunit|murder mystery|amateur (detective|sleuth)|cozy mystery|mystery|secret|con (artist|man)|heist/, reich: /wealth|rich|luxury|high society|billionaire|socialite|resort|elite|mansion/,
-  welt: /fantasy world|magic|dragon|kingdom|royal|witch|fairy|space opera|mythology|alternate world|epic/, kostuem: /period drama|regency|victorian|costume|19th century|18th century|aristocracy|based on novel/, schlecht: /softcore|erotic thriller|mockbuster/
+  welt: /fantasy world|magic|dragon|kingdom|royal|witch|fairy|space opera|mythology|alternate world|epic/, kostuem: /period drama|regency|victorian|costume|19th century|18th century|aristocracy|based on novel/, schlecht: /softcore|erotic thriller|mockbuster/,
+  wahr: /based on (a )?true story|biography|true crime|historical figure|based on real/, sport: /\bsport|football|soccer|boxing|basketball|ice hockey|racing|olympic|athlete|formula one/, weihnacht: /christmas|santa claus|holiday season/,
+  reise: /road trip|travel|vacation|journey|\bisland\b|expedition|backpack|italy|paris, france|summer holiday|globetrotter|abroad/, tanz: /\bdanc|musical|concert|singer|music band|ballet/
 };
 const signs = words => Object.keys(SIGNS).filter(k => SIGNS[k].test(words));
 const short = text => { text = (text || '').replace(/\s+/g, ' ').trim(); if (text.length <= 420) return text; const cut = text.slice(0, 420), end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? ')); return end > 160 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(' ')) + ' …'; };
@@ -211,6 +213,7 @@ await each([...wanted.keys()], 24, async id => {
   if (!t.p || !t.n || !t.b && t.a !== 'r') return;
   if (!/[a-zà-ÿ0-9]/i.test(t.n)) return;
   const isNew = first > day(-60) || cinema > day(-45) || t.r || t.x, seen = on.length || pay;
+  if (isNew && d.backdrop_path) t.u = d.backdrop_path;
   const known = d.popularity || 0;
   const good = t.a === 'r' ? on.length > 0 || isNew && known >= 2 : isNew ? known >= (soon ? 1.2 : 4) || t.c >= 20 : seen && (on.length ? t.c >= 30 && t.v >= 5.3 : t.c >= 300 && t.v >= 6.3);
   if (good || plan) out.push(t);
