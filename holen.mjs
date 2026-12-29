@@ -91,6 +91,12 @@ for (const genre of ['35', '10749', '18', '14', '878', '12', '16', '80', '9648',
   await pages('f', { with_genres: genre, sort_by: 'vote_count.desc', 'primary_release_date.gte': '1990-01-01', 'vote_average.gte': 6.3, 'vote_count.gte': 400 }, 14, 'gut');
 for (const genre of ['35', '18', '10765', '80', '9648', '16', '99'])
   await pages('s', { with_genres: genre, sort_by: 'vote_count.desc', 'first_air_date.gte': '1990-01-01', without_genres: NOT, 'vote_average.gte': 7, 'vote_count.gte': 150 }, 10, 'gut');
+/* Kino aus aller Welt, Unabhängiges und Dokumentarfilme. 10183 ist bei TMDB das Schlagwort „independent film“. */
+for (const lang of ['fr', 'es', 'it', 'ko', 'ja', 'da', 'sv', 'no', 'fa', 'pt', 'pl', 'tr', 'ar', 'zh', 'cn', 'hi', 'ru', 'he', 'nl', 'is'])
+  await pages('f', { with_original_language: lang, without_genres: '16', sort_by: 'vote_count.desc', 'primary_release_date.gte': '1990-01-01', 'vote_average.gte': 7, 'vote_count.gte': 120 }, 4, 'welt');
+await pages('f', { with_keywords: '10183', sort_by: 'vote_count.desc', 'primary_release_date.gte': '1990-01-01', 'vote_average.gte': 6.8, 'vote_count.gte': 120 }, 14, 'indie');
+await pages('f', { with_genres: '99', sort_by: 'vote_count.desc', 'primary_release_date.gte': '1995-01-01', 'vote_average.gte': 7.2, 'vote_count.gte': 60 }, 14, 'doku');
+await pages('s', { with_genres: '99', without_genres: NOT, sort_by: 'vote_count.desc', 'first_air_date.gte': '2000-01-01', 'vote_average.gte': 7.4, 'vote_count.gte': 40 }, 6, 'doku');
 await pages('s', { with_genres: REALITY, with_origin_country: 'US', sort_by: 'popularity.desc' }, 14, 'reality');
 await pages('s', { with_genres: REALITY, with_origin_country: 'DE', 'air_date.gte': day(-5 * 365), sort_by: 'popularity.desc' }, 50, 'reality');
 /* Bei Shows zählt nur die laufende oder gerade gelaufene Staffel, deshalb gezielt danach suchen. */
@@ -146,7 +152,7 @@ const SIGNS = {
   raetsel: /whodunit|murder mystery|amateur (detective|sleuth)|cozy mystery|mystery|secret|con (artist|man)|heist/, reich: /wealth|rich|luxury|high society|billionaire|socialite|resort|elite|mansion/,
   welt: /fantasy world|magic|dragon|kingdom|royal|witch|fairy|space opera|mythology|alternate world|epic/, kostuem: /period drama|regency|victorian|costume|19th century|18th century|aristocracy|based on novel/, schlecht: /softcore|erotic thriller|mockbuster/,
   wahr: /based on (a )?true story|biography|true crime|historical figure|based on real/, sport: /\bsport|football|soccer|boxing|basketball|ice hockey|racing|olympic|athlete|formula one/, weihnacht: /christmas|santa claus|holiday season/,
-  reise: /road trip|travel|vacation|journey|\bisland\b|expedition|backpack|italy|paris, france|summer holiday|globetrotter|abroad/, tanz: /\bdanc|musical|concert|singer|music band|ballet/
+  reise: /road trip|travel|vacation|journey|\bisland\b|expedition|backpack|italy|paris, france|summer holiday|globetrotter|abroad/, tanz: /\bdanc|musical|concert|singer|music band|ballet/, indie: /independent film|arthouse|art.?house|mumblecore|low.?budget/
 };
 const signs = words => Object.keys(SIGNS).filter(k => SIGNS[k].test(words));
 const short = text => { text = (text || '').replace(/\s+/g, ' ').trim(); if (text.length <= 420) return text; const cut = text.slice(0, 420), end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? ')); return end > 160 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(' ')) + ' …'; };
