@@ -3,7 +3,7 @@ name: Durchsicht übernehmen
 # Die Durchsicht lädt auf einen eigenen Zweig hoch. Übernommen wird sie nur, wenn sie nichts anderes ändert als die fünf Datendateien und uebernehmen.mjs nichts findet.
 on:
   push:
-    branches: ['claude/**']
+    branches: ['claude/**', '!claude/qualitaet-**']
 
 permissions:
   contents: write
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
@@ -26,14 +26,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
+          ZWEIG: ${{ github.ref_name }}
         run: |
           git fetch -q origin "$SHA"
           andere=$(git diff --name-only "origin/main...$SHA" | grep -vxE 'stimmung\.json|anlass\.json|texte\.json|termine\.json|youtube\.json' || true)
           if [ -n "$andere" ]; then echo "Ändert mehr als die Datendateien:"; echo "$andere"; exit 1; fi
           for f in stimmung.json anlass.json texte.json termine.json youtube.json; do git show "$SHA:$f" > "neu-$f"; done
           node uebernehmen.mjs
-          if git diff --quiet; then echo "Nichts Neues"; exit 0; fi
+          if git diff --quiet; then echo "Nichts Neues"; git push -q origin --delete "$ZWEIG" || true; exit 0; fi
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -qam "$(git log -1 --format=%s "$SHA")"
           git push -q origin main || { git pull -q --rebase origin main && git push -q origin main; }
           gh workflow run taeglich.yml --ref main
+          git push -q origin --delete "$ZWEIG" || true

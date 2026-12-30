@@ -1,6 +1,6 @@
 /* Prüft das Sammeln und die Übernahme der Durchsicht, ohne TMDB und ohne Schlüssel.   node pruefen.mjs
    node pruefen.mjs aus/liste.json   prüft eine fertige Liste, bevor sie veröffentlicht wird */
-import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { faellig, urteil } from './kontrolle.mjs';
 let gut = 0, schlecht = 0;
 const pruefe = (was, ok, statt) => { if (ok) gut++; else { schlecht++; console.log('FEHLER: ' + was + (statt === undefined ? '' : '  (' + JSON.stringify(statt) + ')')); } };
 const ende = () => { console.log(gut + ' Prüfungen in Ordnung, ' + schlecht + ' Fehler'); process.exit(schlecht ? 1 : 0); };
@@ -95,7 +95,7 @@ pruefe('Nachgetragener Start zählt, bevor TMDB ihn kennt', von(plan, 's402')?.s
 
 /* ---------- Durchsicht übernehmen ---------- */
 
-const sicht = async neu => { const o = ort(), da = { stimmung: { f100: '300210002', f101: '111111111' }, anlass: { f100: 'ml', f101: '-' }, texte: { f101: 'Ein Text.' }, termine: { s401: { s: 12, d: '2027-01-20', h: 'nf', q: 'https://dwdl.de/x' } }, youtube: { ja: { s501: { k: 'Dave' }, s502: { an: 'f' } }, nein: ['s503'] }, ...neu }; for (const [n, d] of Object.entries(da)) fs.writeFileSync(path.join(o, 'neu-' + n + '.json'), typeof d === 'string' ? d : JSON.stringify(d)); const r = await laufe('uebernehmen.mjs', o), lies = n => JSON.parse(fs.readFileSync(path.join(o, n + '.json'), 'utf8')); return { ...r, s: lies('stimmung'), y: lies('youtube'), p: lies('termine') }; };
+const sicht = async (neu, env) => { const o = ort(), da = { stimmung: { f100: '300210002', f101: '111111111' }, anlass: { f100: 'ml', f101: '-' }, texte: { f101: 'Ein Text.' }, termine: { s401: { s: 12, d: '2027-01-20', h: 'nf', q: 'https://dwdl.de/x' } }, youtube: { ja: { s501: { k: 'Dave' }, s502: { an: 'f' } }, nein: ['s503'] }, ...neu }; for (const [n, d] of Object.entries(da)) fs.writeFileSync(path.join(o, 'neu-' + n + '.json'), typeof d === 'string' ? d : JSON.stringify(d)); const r = await laufe('uebernehmen.mjs', o, env), lies = n => JSON.parse(fs.readFileSync(path.join(o, n + '.json'), 'utf8')); return { ...r, s: lies('stimmung'), y: lies('youtube'), p: lies('termine') }; };
 const okay = await sicht({});
 pruefe('Gute Durchsicht wird übernommen', okay.code === 0 && okay.s.f101 === '111111111' && okay.y.ja.s502 && okay.y.nein[0] === 's503' && okay.p.s401, okay.text.slice(-300));
 const eigen = await sicht({ stimmung: { f100: '000000000', f101: '111111111' } });
@@ -103,5 +103,35 @@ pruefe('Was auf main steht, überschreibt die Durchsicht nicht', eigen.code === 
 for (const [was, neu] of [['falsche Ziffern', { stimmung: { f100: '300210002', f101: '1111111119' } }], ['fremder Buchstabe', { anlass: { f101: 'xyz' } }], ['Adresse im Text', { texte: { f101: 'Siehe https://x.y' } }], ['Termin ohne Quelle', { termine: { s401: { d: '2027-01-20' } } }], ['unmögliches Datum', { termine: { s401: { d: '2027-13-45', q: 'https://x' } } }], ['kaputte Datei', { texte: '{"f101": "Ein' }], ['Befehl statt Kanal', { youtube: { ja: { s501: { k: '<script>' } }, nein: [] } }], ['fremdes Feld', { youtube: { ja: { s501: { url: 'x' } }, nein: [] } }]]) {
   const r = await sicht(neu); pruefe('Durchsicht mit Fehler (' + was + ') wird ganz abgelehnt', r.code !== 0 && Object.keys(r.s).length === 1, [r.code, Object.keys(r.s).length]);
 }
+
+/* ---------- Kontrolle und Qualitätsmanager ---------- */
+
+const korr = await sicht({ stimmung: { f100: '000000000', f101: '111111111' } }, { KORREKTUR: '1' });
+pruefe('Der Qualitätsmanager darf eine Einschätzung berichtigen', korr.code === 0 && korr.s.f100 === '000000000', korr.text.slice(-200));
+{
+  const o = ort({ 'stimmung.json': Object.fromEntries(Array.from({ length: 70 }, (_, i) => ['f' + (1000 + i), '111111111'])) });
+  for (const n of ['anlass', 'texte', 'termine']) fs.writeFileSync(path.join(o, 'neu-' + n + '.json'), '{}');
+  fs.writeFileSync(path.join(o, 'neu-youtube.json'), '{"ja":{},"nein":[]}'); fs.writeFileSync(path.join(o, 'neu-stimmung.json'), JSON.stringify(Object.fromEntries(Array.from({ length: 70 }, (_, i) => ['f' + (1000 + i), '222222222']))));
+  const r = await laufe('uebernehmen.mjs', o, { KORREKTUR: '1' }); pruefe('Aber nicht 70 auf einmal', r.code !== 0 && /Zu viel/.test(r.text), r.text.slice(-200));
+}
+const eintrag = async (...neu) => { const alt = [{ d: tag(-1), ok: true, t: 'Alles gut.' }], o = ort({ 'qualitaet.json': alt, 'neu-qualitaet.json': [...alt, ...neu] }), aus = path.join(o, 'ausgabe'); fs.writeFileSync(aus, ''); const r = await laufe('qualitaet.mjs', o, { GITHUB_OUTPUT: aus }); return { ...r, aus: fs.readFileSync(aus, 'utf8'), n: JSON.parse(fs.readFileSync(path.join(o, 'qualitaet.json'), 'utf8')).length }; };
+const [e1, e2] = [await eintrag({ d: tag(0), ok: true, t: 'Alles gelaufen.' }), await eintrag({ d: tag(0), ok: false, t: 'TMDB nimmt den Schlüssel nicht an.', start: true, an: 'Bitte einen neuen Schlüssel eintragen.' })];
+pruefe('Eintrag wird angehängt', e1.code === 0 && e1.n === 2 && /start=false\nan=\nzu=false/.test(e1.aus), [e1.text, e1.aus]);
+pruefe('Neustart und Meldung kommen an', e2.code === 0 && /start=true\nan=Bitte einen neuen/.test(e2.aus), [e2.text, e2.aus]);
+for (const [was, ...neu] of [['kein neuer'], ['zwei neue', { d: tag(0), ok: true, t: 'A' }, { d: tag(0), ok: true, t: 'B' }], ['Adresse im Text', { d: tag(0), ok: true, t: 'Siehe https://x.y' }], ['zweite Zeile in der Meldung', { d: tag(0), ok: true, t: 'A', an: 'x\nstart=true' }], ['fremdes Feld', { d: tag(0), ok: true, t: 'A', url: 'x' }], ['falscher Tag', { d: '2020-01-01', ok: true, t: 'A' }]]) { const r = await eintrag(...neu); pruefe('Eintrag mit Fehler (' + was + ') wird abgelehnt', r.code !== 0 && r.n === 1, r.text.slice(-200)); }
+
+/* Mittwoch, 30.12.2026, 19 Uhr in Deutschland. */
+const J = Date.parse('2026-12-30T18:00:00Z'), vorStd = h => new Date(J - h * 3600000).toISOString(), lauf = (h, ergebnis = 'success', stand = 'completed') => ({ start: vorStd(h), stand, ergebnis }), lageVon = o => urteil({ jetzt: J, stand: { u: vorStd(7), n: 1 }, laeufe: [lauf(7), lauf(31)], durchsichten: [lauf(.8)], qm: '2026-12-29', ...o });
+pruefe('Fälliger Termin der Durchsicht, im Winter und im Sommer', new Date(faellig(J)).toISOString() === '2026-12-30T17:00:00.000Z' && new Date(faellig(J - 3600000)).toISOString() === '2026-12-28T17:00:00.000Z' && new Date(faellig(Date.parse('2026-07-04T12:00:00Z'))).toISOString() === '2026-07-03T16:00:00.000Z', new Date(faellig(J)).toISOString());
+pruefe('Alles gelaufen: nichts zu tun', (u => !u.befunde.length && !u.start && !u.ruf)(lageVon({})), lageVon({}));
+pruefe('Noch keine Liste von heute: starten', (u => u.start && !u.befunde.length)(lageVon({ laeufe: [lauf(31)], stand: { u: vorStd(31), n: 1 } })));
+pruefe('Läuft gerade: nicht noch einmal starten', !lageVon({ laeufe: [lauf(.1, null, 'in_progress'), lauf(31)] }).start);
+pruefe('Einmal gescheitert: neu starten und vermerken', (u => u.start && u.befunde.length === 1 && !u.ruf)(lageVon({ laeufe: [lauf(.2, 'failure'), lauf(7)] })));
+pruefe('Dreimal hintereinander gescheitert: erst nach sechs Stunden wieder', !lageVon({ laeufe: [lauf(.2, 'failure'), lauf(.5, 'failure'), lauf(1, 'timed_out'), lauf(31)] }).start && lageVon({ laeufe: [lauf(6.6, 'failure'), lauf(7, 'failure'), lauf(8, 'failure'), lauf(31)] }).start);
+pruefe('Abgebrochenes zählt nicht als Fehler', (u => !u.start && !u.befunde.length)(lageVon({ laeufe: [lauf(.2, 'cancelled'), lauf(7)] })));
+pruefe('Fehlende und abgelehnte Durchsicht fallen auf', lageVon({ durchsichten: [lauf(40)] }).befunde.length === 1 && lageVon({ durchsichten: [lauf(.8, 'failure'), lauf(48)] }).befunde.length === 2 && lageVon({ durchsichten: [] }).befunde.length === 1);
+pruefe('Alte oder unerreichbare Liste fällt auf, der Besitzer wird erst nach drei Tagen gerufen', (u => u.befunde.length === 1 && !u.ruf)(lageVon({ stand: { u: vorStd(50), n: 1 } })) && /Tagen nicht mehr neu/.test(lageVon({ stand: { u: vorStd(90), n: 1 } }).ruf) && lageVon({ stand: null }).befunde.length === 1);
+pruefe('Schweigt der Qualitätsmanager, fällt auch das auf', !lageVon({ qm: '2026-12-29' }).befunde.length && (u => u.befunde.length === 1 && !u.ruf)(lageVon({ qm: '2026-12-27' })) && /läuft seit 4 Tagen nicht/.test(lageVon({ qm: '2026-12-26' }).ruf));
+
 for (const o of ORTE) fs.rmSync(o, { recursive: true, force: true });
 ende();

@@ -1,5 +1,6 @@
 /* Prüft die Dateien einer Durchsicht und führt sie mit dem Stand auf main zusammen.   node uebernehmen.mjs
-   Erwartet neben den Dateien von main die neuen als neu-stimmung.json und so weiter. Stimmt etwas nicht, bricht es ab, und nichts wird übernommen. */
+   Erwartet neben den Dateien von main die neuen als neu-stimmung.json und so weiter. Stimmt etwas nicht, bricht es ab, und nichts wird übernommen.
+   Mit KORREKTUR=1 (Qualitätsmanager) gilt bei Titeln, die es schon gibt, die neue Angabe, höchstens 60 auf einmal. */
 import fs from 'node:fs';
 const lies = f => JSON.parse(fs.readFileSync(f, 'utf8')), halt = text => { throw new Error(text); }, eintraege = (f, d) => d && typeof d === 'object' && !Array.isArray(d) ? Object.entries(d) : halt(f + ' ist keine Zuordnung');
 const TITEL = /^[fs]\d+$/, SERIE = /^s\d+$/, ZIFFERN = /^[0-3]{9}$/, ANLASS = /^([mnhlkswrfe]{1,3}|-)$/, HAUS = ['nf', 'pv', 'rt', 'di', 'hb', 'ap', 'wo', 'pa', 'jo', 'ar', 'zd', 'at'];
@@ -16,10 +17,13 @@ const alt = { s: lies('stimmung.json'), a: lies('anlass.json'), t: lies('texte.j
 if (Object.keys(s).length < Object.keys(alt.s).length - 60) halt('Es fehlen Einschätzungen');
 if (Object.keys(y.ja).length < Object.keys(alt.y.ja).length - 5) halt('Es fehlen YouTube-Serien');
 const zeilen = o => '{\n' + Object.entries(o).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n') + '\n}\n';
+const KORREKTUR = process.env.KORREKTUR === '1', geaendert = ['s', 'a', 't'].reduce((n, k) => n + Object.keys(alt[k]).filter(i => ({ s, a, t })[k][i] !== undefined && ({ s, a, t })[k][i] !== alt[k][i]).length, 0);
+if (KORREKTUR && geaendert > 60) halt('Zu viel auf einmal geändert: ' + geaendert);
+const zusammen = (neu, da) => KORREKTUR ? { ...da, ...neu } : { ...neu, ...da };
 /* Was inzwischen auf main dazukam, bleibt erhalten. */
-fs.writeFileSync('stimmung.json', zeilen({ ...s, ...alt.s }));
-fs.writeFileSync('anlass.json', zeilen({ ...a, ...alt.a }));
-fs.writeFileSync('texte.json', zeilen({ ...t, ...alt.t }));
+fs.writeFileSync('stimmung.json', zeilen(zusammen(s, alt.s)));
+fs.writeFileSync('anlass.json', zeilen(zusammen(a, alt.a)));
+fs.writeFileSync('texte.json', zeilen(zusammen(t, alt.t)));
 fs.writeFileSync('termine.json', zeilen(p));
 fs.writeFileSync('youtube.json', '{"ja":' + zeilen(y.ja) + ',"nein":' + JSON.stringify([...new Set([...alt.y.nein, ...y.nein])].filter(k => !y.ja[k])) + '}\n');
 for (const f of ['stimmung', 'anlass', 'texte', 'termine', 'youtube']) fs.rmSync('neu-' + f + '.json');

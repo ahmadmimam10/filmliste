@@ -1,0 +1,101 @@
+name: Qualität übernehmen
+
+# Übernimmt, was der Qualitätsmanager auf claude/qualitaet-… hochlädt. Geprüft wird immer mit den Prüfungen von main, die kann er nicht ändern.
+on:
+  push:
+    branches: ['claude/qualitaet-**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: durchsicht
+  cancel-in-progress: false
+
+env:
+  SHA: ${{ github.sha }}
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      start: ${{ steps.zusammen.outputs.start }}
+      an: ${{ steps.zusammen.outputs.an }}
+      zu: ${{ steps.zusammen.outputs.zu }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Zusammenführen
+        id: zusammen
+        run: |
+          git fetch -q origin "$SHA"; basis=$(git merge-base origin/main "$SHA")
+          andere=$(git diff --name-only "$basis" "$SHA" | grep -vxE 'stimmung\.json|anlass\.json|texte\.json|termine\.json|youtube\.json|qualitaet\.json|holen\.mjs' || true)
+          if [ -n "$andere" ]; then echo "Ändert mehr, als er darf:"; echo "$andere"; exit 1; fi
+          for f in stimmung.json anlass.json texte.json termine.json youtube.json; do if git diff --quiet "$basis" "$SHA" -- "$f"; then cp "$f" "neu-$f"; else git show "$SHA:$f" > "neu-$f"; fi; done
+          KORREKTUR=1 node uebernehmen.mjs
+          git show "$SHA:qualitaet.json" > neu-qualitaet.json; node qualitaet.mjs
+          if ! git diff --quiet "$basis" "$SHA" -- holen.mjs; then
+            git diff --quiet "$basis" origin/main -- holen.mjs || { echo "holen.mjs wurde auf main inzwischen geändert"; exit 1; }
+            git show "$SHA:holen.mjs" > holen.mjs; echo "programm=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Programm prüfen
+        run: node pruefen.mjs
+      # Ein geändertes Programm muss erst eine ganze, gute Liste holen.
+      - name: Probeweise holen
+        if: steps.zusammen.outputs.programm == 'true'
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+          VORHER: https://ahmadmimam10.github.io/filmliste/liste.json
+        run: node holen.mjs && node pruefen.mjs aus/liste.json && rm -rf aus
+      - uses: actions/upload-artifact@v7
+        with:
+          name: geprueft
+          retention-days: 3
+          path: |
+            *.json
+            holen.mjs
+  uebernehmen:
+    needs: pruefen
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      START: ${{ needs.pruefen.outputs.start }}
+      AN: ${{ needs.pruefen.outputs.an }}
+      ZU: ${{ needs.pruefen.outputs.zu }}
+      ZWEIG: ${{ github.ref_name }}
+      TITEL: Die Filmliste braucht dich
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: geprueft
+          path: /tmp/geprueft
+      - name: Übernehmen
+        run: |
+          for f in stimmung.json anlass.json texte.json termine.json youtube.json qualitaet.json holen.mjs; do cp "/tmp/geprueft/$f" "$f"; done
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          inhalt=$(git diff --name-only | grep -vx qualitaet.json || true)
+          git commit -qam "$(git log -1 --format=%s "$SHA")"
+          git push -q origin main || { git pull -q --rebase origin main && git push -q origin main; }
+          if [ -n "$inhalt" ] || [ "$START" = true ]; then gh workflow run taeglich.yml --ref main; fi
+          git push -q origin --delete "$ZWEIG" || true
+      - name: Besitzer rufen
+        run: |
+          offen=$(gh issue list --state open --search "in:title \"$TITEL\"" --json number -q '.[0].number // empty')
+          if [ -n "$AN" ]; then if [ -z "$offen" ]; then gh issue create --title "$TITEL" --assignee "$GITHUB_REPOSITORY_OWNER" --body "$AN"; else gh issue comment "$offen" --body "$AN"; fi; fi
+          if [ "$ZU" = true ] && [ -z "$AN" ] && [ -n "$offen" ]; then gh issue close "$offen" --comment "Erledigt."; fi

@@ -1,0 +1,57 @@
+name: Kontrolle
+
+# Startet den Tageslauf, startet ihn nach einem Fehler neu und schreibt den Zustand auf den Zweig „zustand“. Regeln in kontrolle.mjs.
+# Zwei Zeiten, weil GitHub geplante Läufe um Stunden verschiebt oder auslässt.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+    - cron: '47 12 * * *'
+  workflow_run:
+    workflows: ['Filmliste', 'Durchsicht übernehmen', 'Qualität übernehmen']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: kontrolle
+  cancel-in-progress: false
+
+jobs:
+  nachsehen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Nachsehen
+        id: nach
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node kontrolle.mjs
+      - name: Tageslauf starten
+        if: steps.nach.outputs.start == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run taeglich.yml --ref main
+      # Nur, wenn sich auch der Qualitätsmanager nicht mehr darum kümmert. GitHub schickt dazu eine Mail.
+      - name: Besitzer rufen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUF: ${{ steps.nach.outputs.ruf }}
+          TITEL: Die Filmliste steht still
+        run: |
+          offen=$(gh issue list --state open --search "in:title \"$TITEL\"" --json number -q '.[0].number // empty')
+          if [ -n "$RUF" ] && [ -z "$offen" ]; then gh issue create --title "$TITEL" --assignee "$GITHUB_REPOSITORY_OWNER" --body "$RUF Die Fernseher zeigen so lange die letzte gute Liste. Bitte Claude Bescheid geben, am besten mit dieser Mail."; fi
+          if [ -z "$RUF" ] && [ -n "$offen" ]; then gh issue close "$offen" --comment "Läuft wieder."; fi
+      - name: Zustand ablegen
+        run: |
+          cp zustand.json /tmp/zustand.json
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan zustand; git rm -rfq --cached .; git clean -fdxq
+          cp /tmp/zustand.json zustand.json; git add zustand.json
+          git commit -qm "Zustand vom $(date -u '+%F %H:%M')"; git push -qf origin zustand
