@@ -22,6 +22,7 @@ on:
         default: false
 
 permissions:
+  actions: write
   contents: write
   pages: write
   id-token: write
@@ -94,3 +95,13 @@ jobs:
           git checkout -q --orphan arbeit; git rm -rfq --cached .; git clean -fdxq
           cp /tmp/arbeit.json arbeit.json; git add arbeit.json
           git commit -qm "Arbeitsblatt vom $(date -u +%F)"; git push -qf origin arbeit
+  # Bescheid an die Kontrolle, egal wie es ausging. Von selbst erfährt sie nichts von Läufen, die sie gestartet hat: GitHub löst dafür kein workflow_run aus.
+  bescheid:
+    needs: holen
+    if: ${{ always() && !inputs.probe }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run kontrolle.yml -R "$GITHUB_REPOSITORY" --ref main -f nach="$GITHUB_RUN_ID"

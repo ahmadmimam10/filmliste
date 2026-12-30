@@ -7,9 +7,15 @@ on:
     - cron: '17 3 * * *'
     - cron: '47 12 * * *'
   workflow_run:
-    workflows: ['Filmliste', 'Durchsicht übernehmen', 'Qualität übernehmen']
+    workflows: ['Durchsicht übernehmen', 'Qualität übernehmen']
     types: [completed]
+  # Der Tageslauf meldet sich am Ende selbst, mit seiner Nummer.
   workflow_dispatch:
+    inputs:
+      nach:
+        description: Erst nachsehen, wenn dieser Lauf zu Ende ist
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -28,6 +34,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
+      - name: Lauf abwarten
+        if: inputs.nach
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NACH: ${{ inputs.nach }}
+        run: for i in $(seq 1 30); do [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$NACH" -q .status)" = completed ] && break; sleep 5; done
       - name: Nachsehen
         id: nach
         env:
