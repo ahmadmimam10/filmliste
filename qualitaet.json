@@ -1,5 +1,6 @@
 [
 {"d":"2026-12-30","ok":false,"t":"Die Liste vom 30.12. war fertig und geprüft, GitHub fand sie beim Veröffentlichen aber nicht wieder (0 Ablagen, eine Sekunde nach dem Hochladen). Der Tageslauf versucht das jetzt zweimal, und die Kontrolle startet ihn nach einem Fehler neu."},
 {"d":"2026-12-30","ok":true,"t":"Probe der Meldung an den Besitzer beim Einrichten.","an":"Das ist nur ein Probealarm vom Einrichten. Es ist nichts kaputt, du musst nichts tun. So sieht die Mail aus, wenn der Qualitätsmanager dich wirklich einmal braucht."},
-{"d":"2026-12-30","ok":true,"t":"Zweite Probe der Meldung, jetzt mit Text in der Mail.","an":"Das ist nur eine Probe vom Einrichten. Es ist nichts kaputt, du musst nichts tun. So sieht die Mail aus, wenn der Qualitätsmanager dich wirklich einmal braucht."}
+{"d":"2026-12-30","ok":true,"t":"Zweite Probe der Meldung, jetzt mit Text in der Mail.","an":"Das ist nur eine Probe vom Einrichten. Es ist nichts kaputt, du musst nichts tun. So sieht die Mail aus, wenn der Qualitätsmanager dich wirklich einmal braucht."},
+{"d":"2026-12-30","ok":true,"t":"Alles in Ordnung. Liste und Arbeitsblatt von heute, 13501 Titel, keine gescheiterten Abfragen. Der Fehler um 10.41 Uhr UTC war der schon beschriebene Aussetzer beim Veröffentlichen, der um 11.33 Uhr ein absichtlicher Probealarm. Der Lauf von 11.39 Uhr veröffentlichte ohne Fehler. Diese Prüfung lief schon mittags, die Durchsicht vom Mittwoch war noch nicht fällig und ist offen. Die Meldung aus den zwei Proben ist damit erledigt.","zu":true}
 ]
