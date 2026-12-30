@@ -94,8 +94,9 @@ jobs:
           git push -q origin main || { git pull -q --rebase origin main && git push -q origin main; }
           if [ -n "$inhalt" ] || [ "$START" = true ]; then gh workflow run taeglich.yml --ref main; fi
           git push -q origin --delete "$ZWEIG" || true
+      # Mit Nennung statt Zuweisung: Nur dann steht der Text in der Mail von GitHub.
       - name: Besitzer rufen
         run: |
           offen=$(gh issue list --state open --search "in:title \"$TITEL\"" --json number -q '.[0].number // empty')
-          if [ -n "$AN" ]; then if [ -z "$offen" ]; then gh issue create --title "$TITEL" --assignee "$GITHUB_REPOSITORY_OWNER" --body "$AN"; else gh issue comment "$offen" --body "$AN"; fi; fi
+          if [ -n "$AN" ]; then if [ -z "$offen" ]; then gh issue create --title "$TITEL" --body "@$GITHUB_REPOSITORY_OWNER $AN"; else gh issue comment "$offen" --body "@$GITHUB_REPOSITORY_OWNER $AN"; fi; fi
           if [ "$ZU" = true ] && [ -z "$AN" ] && [ -n "$offen" ]; then gh issue close "$offen" --comment "Erledigt."; fi

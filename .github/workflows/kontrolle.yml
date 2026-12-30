@@ -46,7 +46,7 @@ jobs:
           TITEL: Die Filmliste steht still
         run: |
           offen=$(gh issue list --state open --search "in:title \"$TITEL\"" --json number -q '.[0].number // empty')
-          if [ -n "$RUF" ] && [ -z "$offen" ]; then gh issue create --title "$TITEL" --assignee "$GITHUB_REPOSITORY_OWNER" --body "$RUF Die Fernseher zeigen so lange die letzte gute Liste. Bitte Claude Bescheid geben, am besten mit dieser Mail."; fi
+          if [ -n "$RUF" ] && [ -z "$offen" ]; then gh issue create --title "$TITEL" --body "@$GITHUB_REPOSITORY_OWNER $RUF Die Fernseher zeigen so lange die letzte gute Liste. Bitte Claude Bescheid geben, am besten mit dieser Mail."; fi
           if [ -z "$RUF" ] && [ -n "$offen" ]; then gh issue close "$offen" --comment "Läuft wieder."; fi
       - name: Zustand ablegen
         run: |

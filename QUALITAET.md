@@ -17,7 +17,7 @@ Kontrolle 3.17 und 12.47 Uhr UTC ──► Filmliste (holen, prüfen, veröffent
 2. Beantworte:
    - Ist die Liste von heute (`liste.u`), und liegt die Zahl der Titel (`liste.n`) nahe an der vom letzten Eintrag? Ein Sprung um mehr als 10 Prozent braucht eine Erklärung.
    - Ist das Arbeitsblatt von heute? `git log -1 --format=%cI origin/arbeit`
-   - Montag, Mittwoch, Freitag: Kam die Durchsicht von heute auf `main` an? Liegt noch ein Zweig `claude/durchsicht-…` herum, wurde er abgelehnt.
+   - Montag, Mittwoch, Freitag: Kam die Durchsicht von heute auf `main` an? Steht ihr Lauf unter `durchsicht` als gescheitert, wurde sie abgelehnt, und ihr Zweig `claude/durchsicht-…` liegt noch da.
    - Wurde dein letzter Eintrag übernommen? Steht er nicht in `qualitaet.json` auf `main`, zuerst klären, warum.
    - Gab es seit gestern Fehler, die sich von selbst erledigt haben? Auch die gehören in den Eintrag. Kommt derselbe zum dritten Mal in 14 Tagen, ist es kein Zufall mehr: Ursache suchen.
 3. Fehler beheben, siehe unten.
