@@ -16,6 +16,10 @@ on:
         description: Titel zum Nachsehen, mit Semikolon getrennt
         type: string
         default: ''
+      panne:
+        description: Probealarm, scheitert absichtlich
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -37,6 +41,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Probealarm
+        if: inputs.panne
+        run: echo "Absichtlich gescheitert"; exit 1
       - name: Probe
         if: inputs.probe
         run: node holen.mjs probe
