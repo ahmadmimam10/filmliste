@@ -1,0 +1,239 @@
+{
+ "u": "2027-01-02T10:27:26.833Z",
+ "liste": {
+  "v": 1,
+  "u": "2027-01-02T10:15Z",
+  "n": 13541
+ },
+ "befunde": [],
+ "start": false,
+ "ruf": "",
+ "tageslauf": [
+  {
+   "id": 53283288718,
+   "titel": "Filmliste",
+   "start": "2027-01-02T10:15:01Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "workflow_dispatch"
+  },
+  {
+   "id": 53170724313,
+   "titel": "Filmliste",
+   "start": "2027-01-01T17:07:24Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "workflow_dispatch"
+  },
+  {
+   "id": 53128736907,
+   "titel": "Filmliste",
+   "start": "2027-01-01T10:57:54Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "workflow_dispatch"
+  },
+  {
+   "id": 52950295348,
+   "titel": "Filmliste",
+   "start": "2026-12-31T10:44:06Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "workflow_dispatch"
+  },
+  {
+   "id": 52798786868,
+   "titel": "Filmliste",
+   "start": "2026-12-30T17:07:08Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "workflow_dispatch"
+  },
+  {
+   "id": 52744798563,
+   "titel": "Filmliste",
+   "start": "2026-12-30T11:55:48Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "workflow_dispatch"
+  },
+  {
+   "id": 52744687308,
+   "titel": "Filmliste",
+   "start": "2026-12-30T11:55:06Z",
+   "stand": "completed",
+   "ergebnis": "failure",
+   "durch": "workflow_dispatch",
+   "schritt": "Probealarm",
+   "protokoll": [
+    "token: ***",
+    "package-manager-cache: true",
+    "##[endgroup]",
+    "Found in cache @ /opt/hostedtoolcache/node/22.24.0/x64",
+    "##[group]Environment details",
+    "node: v22.24.0",
+    "npm: 10.9.9",
+    "yarn: 1.22.22",
+    "##[endgroup]",
+    "##[group]Run echo \"Absichtlich gescheitert\"; exit 1",
+    "\u001b[36;1mecho \"Absichtlich gescheitert\"; exit 1\u001b[0m",
+    "shell: /usr/bin/bash -e {0}",
+    "##[endgroup]",
+    "Absichtlich gescheitert",
+    "##[error]Process completed with exit code 1.",
+    "Post job cleanup.",
+    "[command]/usr/bin/git version",
+    "git version 2.56.1",
+    "Temporarily overriding HOME='/home/runner/work/_temp/1b5f0a41-9c52-4710-95a1-84f73f2132d9' before making global git config changes",
+    "Adding repository directory to the temporary git global config as a safe directory"
+   ]
+  },
+  {
+   "id": 52744598218,
+   "titel": "Filmliste",
+   "start": "2026-12-30T11:54:31Z",
+   "stand": "completed",
+   "ergebnis": "cancelled",
+   "durch": "push"
+  },
+  {
+   "id": 52742307243,
+   "titel": "Filmliste",
+   "start": "2026-12-30T11:39:51Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "workflow_dispatch"
+  },
+  {
+   "id": 52741388970,
+   "titel": "Filmliste",
+   "start": "2026-12-30T11:33:55Z",
+   "stand": "completed",
+   "ergebnis": "failure",
+   "durch": "workflow_dispatch",
+   "schritt": "Probealarm",
+   "protokoll": [
+    "token: ***",
+    "package-manager-cache: true",
+    "##[endgroup]",
+    "Found in cache @ /opt/hostedtoolcache/node/22.24.0/x64",
+    "##[group]Environment details",
+    "node: v22.24.0",
+    "npm: 10.9.9",
+    "yarn: 1.22.22",
+    "##[endgroup]",
+    "##[group]Run echo \"Absichtlich gescheitert\"; exit 1",
+    "\u001b[36;1mecho \"Absichtlich gescheitert\"; exit 1\u001b[0m",
+    "shell: /usr/bin/bash -e {0}",
+    "##[endgroup]",
+    "Absichtlich gescheitert",
+    "##[error]Process completed with exit code 1.",
+    "Post job cleanup.",
+    "[command]/usr/bin/git version",
+    "git version 2.56.1",
+    "Temporarily overriding HOME='/home/runner/work/_temp/bcede629-1e7a-4040-9592-0ffd2498fa44' before making global git config changes",
+    "Adding repository directory to the temporary git global config as a safe directory"
+   ]
+  },
+  {
+   "id": 52740981442,
+   "titel": "Filmliste",
+   "start": "2026-12-30T11:31:20Z",
+   "stand": "completed",
+   "ergebnis": "cancelled",
+   "durch": "workflow_dispatch"
+  },
+  {
+   "id": 52740886899,
+   "titel": "Filmliste",
+   "start": "2026-12-30T11:30:45Z",
+   "stand": "completed",
+   "ergebnis": "cancelled",
+   "durch": "workflow_dispatch"
+  }
+ ],
+ "durchsicht": [
+  {
+   "id": 53170705469,
+   "titel": "Durchsicht vom 2027-01-01: 250 Titel",
+   "start": "2027-01-01T17:07:15Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "push"
+  },
+  {
+   "id": 52798743024,
+   "titel": "Durchsicht vom 2026-12-30: 250 Titel",
+   "start": "2026-12-30T17:06:54Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "push"
+  },
+  {
+   "id": 52429418528,
+   "titel": "Durchsicht vom 2026-12-29: 250 Titel",
+   "start": "2026-12-29T01:59:04Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "push"
+  },
+  {
+   "id": 52421934217,
+   "titel": "Durchsicht vom 2026-12-29: 250 Titel",
+   "start": "2026-12-29T01:03:26Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "push"
+  }
+ ],
+ "qualitaet": [
+  {
+   "id": 53178198840,
+   "titel": "Qualität vom 2027-01-01: Abendprüfung, alles in Ordnung",
+   "start": "2027-01-01T18:08:47Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "push"
+  },
+  {
+   "id": 53014267982,
+   "titel": "Qualität vom 2026-12-31: Abendprüfung, alles in Ordnung",
+   "start": "2026-12-31T18:08:49Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "push"
+  },
+  {
+   "id": 52809582118,
+   "titel": "Qualität vom 2026-12-30: Abendprüfung, alles in Ordnung",
+   "start": "2026-12-30T18:07:59Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "push"
+  },
+  {
+   "id": 52744162002,
+   "titel": "Qualität vom 2026-12-30: alles in Ordnung, Proben erledigt",
+   "start": "2026-12-30T11:51:43Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "push"
+  },
+  {
+   "id": 52741242522,
+   "titel": "Qualität vom 2026-12-30: Zweite Probe der Meldung",
+   "start": "2026-12-30T11:32:59Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "push"
+  },
+  {
+   "id": 52740900983,
+   "titel": "Qualität vom 2026-12-30: Probe der Meldung",
+   "start": "2026-12-30T11:30:50Z",
+   "stand": "completed",
+   "ergebnis": "success",
+   "durch": "push"
+  }
+ ]
+}
